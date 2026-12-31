@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aboe Pocket</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#141b29; --text:#eef2ff; --muted:#94a3b8; --acc:#38bdf8; }
+    * { box-sizing:border-box; font-family:system-ui,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    header { padding:16px 20px; display:flex; justify-content:space-between; border-bottom:1px solid #1e293b; }
+    main { flex:1; padding:20px; max-width:520px; width:100%; margin:0 auto; display:grid; gap:16px; align-content:start; }
+    .card { background:var(--card); border:1px solid #233047; border-radius:18px; padding:24px; text-align:center; }
+    .word { font-size:2rem; font-weight:700; margin:8px 0; }
+    .meaning { color:var(--muted); min-height:24px; }
+    .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+    button { border:0; border-radius:12px; padding:12px 16px; font-weight:600; cursor:pointer; background:var(--acc); color:#061018; }
+    button.ghost { background:#1e293b; color:var(--text); }
+    .pill { background:#1e293b; padding:6px 12px; border-radius:999px; font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Aboe Pocket</strong>
+    <span class="pill" id="stats">Streak: 0 | XP: 0</span>
+  </header>
+  <main>
+    <div class="card">
+      <div class="pill" id="tag">Card 1 / 5</div>
+      <div class="word" id="es">Hola</div>
+      <div class="meaning" id="en">Tap Reveal</div>
+      <div class="row">
+        <button class="ghost" onclick="speak()">Listen</button>
+        <button class="ghost" onclick="toggleMeaning()">Reveal</button>
+        <button onclick="markKnown()">Got it (+10 XP)</button>
+      </div>
+    </div>
+    <div class="card" id="quizBox">
+      <strong>Quick Check</strong>
+      <p id="qText" class="meaning">What does "¿Cómo estás?" mean?</p>
+      <div class="row" id="qOpts"></div>
+    </div>
+  </main>
+  <script>
+    const deck = [
+      { es: "Hola", en: "Hello" },
+      { es: "¿Cómo estás?", en: "How are you?" },
+      { es: "Gracias", en: "Thank you" },
+      { es: "Por favor", en: "Please" },
+      { es: "Agua", en: "Water" }
+    ];
+    let idx = 0, shown = false;
+    const state = JSON.parse(localStorage.getItem("aboe_state") || '{"xp":0,"streak":0}');
+
+    function render() {
+      const item = deck[idx];
+      document.getElementById("tag").textContent = `Card ${idx + 1} / ${deck.length}`;
+      document.getElementById("es").textContent = item.es;
+      document.getElementById("en").textContent = shown ? item.en : "Tap Reveal";
+      document.getElementById("stats").textContent = `Streak: ${state.streak} | XP: ${state.xp}`;
+      localStorage.setItem("aboe_state", JSON.stringify(state));
+    }
+    function toggleMeaning() { shown = !shown; render(); }
+    function markKnown() {
+      state.xp += 10; state.streak += 1;
+      idx = (idx + 1) % deck.length; shown = false; render();
+    }
+    function speak() {
+      if (!("speechSynthesis" in window)) return;
+      const u = new SpeechSynthesisUtterance(deck[idx].es);
+      u.lang = "es-ES"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    const q = { ans: "How are you?", opts: ["Good night", "How are you?", "See you"] };
+    const qOpts = document.getElementById("qOpts");
+    q.opts.forEach(opt => {
+      const b = document.createElement("button");
+      b.className = "ghost"; b.textContent = opt;
+      b.onclick = () => {
+        if (opt === q.ans) { state.xp += 15; alert("Correct! +15 XP"); }
+        else { state.streak = 0; alert("Try again!"); }
+        render();
+      };
+      qOpts.appendChild(b);
+    });
+    render();
+  </script>
+</body>
+</html>
